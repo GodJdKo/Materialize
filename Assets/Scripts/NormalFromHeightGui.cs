@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using System.ComponentModel;
 
@@ -374,6 +374,8 @@ public class NormalFromHeightGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
+
 
 		windowRect.width = 300;
 		windowRect.height = 630;

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class WelcomeGui : MonoBehaviour {
@@ -51,15 +51,17 @@ public class WelcomeGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
+
 
 		GUI.color = new Color(1,1,1,backgroundFade);
 
-		GUI.DrawTexture (new Rect (0, 0, Screen.width, Screen.height), background);
+		GUI.DrawTexture (new Rect (0, 0, UIScale.Width, UIScale.Height), background);
 
-		int logoWidth = Mathf.FloorToInt (Screen.width * 0.75f);
+		int logoWidth = Mathf.FloorToInt (UIScale.Width * 0.75f);
 		int logoHeight = Mathf.FloorToInt (logoWidth * 0.5f);
-		int logoPosX = Mathf.FloorToInt (Screen.width * 0.5f - logoWidth * 0.5f);
-		int logoPosY = Mathf.FloorToInt (Screen.height * 0.5f - logoHeight * 0.5f);
+		int logoPosX = Mathf.FloorToInt (UIScale.Width * 0.5f - logoWidth * 0.5f);
+		int logoPosY = Mathf.FloorToInt (UIScale.Height * 0.5f - logoHeight * 0.5f);
 
 		GUI.color = new Color(1,1,1,logoFade);
 

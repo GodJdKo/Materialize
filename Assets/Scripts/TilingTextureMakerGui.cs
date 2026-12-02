@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class TilingTextureMakerGui : MonoBehaviour {
@@ -421,6 +421,8 @@ public class TilingTextureMakerGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
+
 		
 		windowRect.width = 300;
 		if (techniqueSplat) {

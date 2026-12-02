@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using System.ComponentModel;
 
@@ -589,6 +589,8 @@ public class SmoothnessGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
+
 		
 		windowRect.width = 300;
 		windowRect.height = 490;

@@ -1,8 +1,7 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using System.IO;
 
-using FreeImageAPI;
 using System.Runtime.InteropServices;
 
 using System.Xml;
@@ -29,7 +28,7 @@ public class SettingsGui : MonoBehaviour {
 	public MainGui mainGui;
 	public PostProcessGui postProcessGui;
 
-	Rect windowRect = new Rect (Screen.width - 300, Screen.height - 320, 280, 600);
+	Rect windowRect = new Rect ();
 	bool windowOpen = false;
 	public Settings settings = new Settings();
 
@@ -53,16 +52,7 @@ public class SettingsGui : MonoBehaviour {
 	}
 
 	string GetPathToFile(){
-
-		string pathToFile = Application.dataPath;
-		//string pathToFile = Application.persistentDataPath;
-
-		if (Application.isEditor) {
-			pathToFile = pathToFile + "/settings.txt";
-		} else {
-			pathToFile = pathToFile.Substring (0, pathToFile.Length - 16) + "settings.txt";
-		}
-		return pathToFile;
+		return ImageConvert.AppDataFile ("settings.txt");
 	}
 
 	public void LoadSettings(){
@@ -188,6 +178,27 @@ public class SettingsGui : MonoBehaviour {
 			settings.fileFormat = mainGui.selectedFormat;
 		}
 
+		offsetY += 35;
+
+		string scaleLabel = "UI Scale: " + Mathf.RoundToInt (UIScale.Scale * 100f) + "%" + (UIScale.IsAuto ? " (auto)" : "");
+		GUI.Label (new Rect (offsetX, offsetY, 260, 25), scaleLabel);
+
+		offsetY += 25;
+
+		if (GUI.Button (new Rect (offsetX, offsetY, 40, 25), "-")) {
+			UIScale.Scale = UIScale.Scale - UIScale.Step;
+		}
+		float newScale = GUI.HorizontalSlider (new Rect (offsetX + 50, offsetY + 7, 110, 20), UIScale.Scale, UIScale.Min, UIScale.Max);
+		if (!Mathf.Approximately (newScale, UIScale.Scale) && Event.current.type != EventType.Layout) {
+			UIScale.Scale = newScale;
+		}
+		if (GUI.Button (new Rect (offsetX + 170, offsetY, 40, 25), "+")) {
+			UIScale.Scale = UIScale.Scale + UIScale.Step;
+		}
+		if (GUI.Button (new Rect (offsetX + 215, offsetY, 45, 25), "Auto")) {
+			UIScale.ResetToAuto ();
+		}
+
 		offsetY += 40;
 
 		if (GUI.Button (new Rect (offsetX + 140, offsetY, 120, 30), "Save and Close")) {
@@ -200,14 +211,16 @@ public class SettingsGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
 
-		windowRect = new Rect (Screen.width - 300, Screen.height - 320, 280, 230);
+
+		windowRect = new Rect (UIScale.Width - 300, UIScale.Height - 380, 280, 290);
 
 		if (windowOpen){
 			windowRect = GUI.Window (20, windowRect, DoMyWindow, "Setting and Preferences");
 		}
 
-		if (GUI.Button (new Rect(Screen.width - 280, Screen.height - 40, 80, 30), "Settings")) {
+		if (GUI.Button (new Rect(UIScale.Width - 280, UIScale.Height - 40, 80, 30), "Settings")) {
 			if( windowOpen == true){
 				SaveSettings();
 				windowOpen = false;

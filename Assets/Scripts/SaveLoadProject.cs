@@ -1,8 +1,7 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using System.IO;
 
-using FreeImageAPI;
 using System.Runtime.InteropServices;
 
 using System.Xml;
@@ -78,28 +77,8 @@ public class SaveLoadProject : MonoBehaviour {
 
 	public bool busy = false;
 
-	[DllImport ("FreeImage")]
-	private static extern FIBITMAP FreeImage_Load( FREE_IMAGE_FORMAT fif, string filename, int flags );
 	
-	[DllImport ("FreeImage")]
-	private static extern void FreeImage_Unload( FIBITMAP dib );
 	
-	[DllImport ("FreeImage")]
-	private static extern bool FreeImage_Save( FREE_IMAGE_FORMAT fif, FIBITMAP dib, string filename, FREE_IMAGE_SAVE_FLAGS flags );
-	
-	[DllImport ("FreeImage")]
-	private static extern int FreeImage_GetHeight( FIBITMAP dib );
-	
-	[DllImport ("FreeImage")]
-	private static extern int FreeImage_GetWidth( FIBITMAP dib );
-	
-	[DllImport ("FreeImage")]
-	private static extern bool FreeImage_GetPixelColor( FIBITMAP dib, int x, int y, RGBQUAD value );
-	
-	[DllImport ("FreeImage")]
-	private static extern FIBITMAP FreeImage_MakeThumbnail( FIBITMAP dib, int max_pixel_size, bool convert );
-
-
 	
 	// Use this for initialization
 	void Start () {
@@ -264,46 +243,25 @@ public class SaveLoadProject : MonoBehaviour {
 
 	public void PasteFile( MapType mapTypeToLoad ){
 
-		string tempImagePath = Application.dataPath + "/temp.png";
-		//string tempImagePath = Application.persistentDataPath + "/temp.png";
+		string tempImagePath = ImageConvert.TempPath ("paste.png");
 		UnityEngine.Debug.Log (tempImagePath);
 
-		try{
-			Process myProcess = new Process ();
-			myProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-			myProcess.StartInfo.CreateNoWindow = true;
-			myProcess.StartInfo.UseShellExecute = false;
-			myProcess.StartInfo.FileName = Application.streamingAssetsPath.Replace ("/", "\\") + "\\c2i.exe";
-			myProcess.StartInfo.Arguments = tempImagePath.Replace ("/", "\\");
-			myProcess.EnableRaisingEvents = true;
-			myProcess.Start();
-			myProcess.WaitForExit ();
-
+		if (ImageConvert.ClipboardToPng (tempImagePath)) {
 			StartCoroutine ( LoadTexture (mapTypeToLoad, tempImagePath) );
-		} catch (Exception e ){
-			UnityEngine.Debug.Log (e);
+		} else {
+			UnityEngine.Debug.Log ("No image on the clipboard");
 		}
 
 	}
 
 	public void CopyFile( Texture2D textureToSave ){
 
-		SaveFile(Application.dataPath + "/temp.png",FileFormat.png,textureToSave, "" );
-		//SaveFile(Application.persistentDataPath + "/temp.png",FileFormat.png,textureToSave, "" );
-
-		try{
-			Process myProcess = new Process ();
-			myProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-			myProcess.StartInfo.CreateNoWindow = true;
-			myProcess.StartInfo.UseShellExecute = false;
-			myProcess.StartInfo.FileName = Application.streamingAssetsPath.Replace ("/", "\\") + "\\i2c.exe";
-			myProcess.StartInfo.Arguments = Application.dataPath.Replace ("/", "\\") + "\\temp.png";
-			myProcess.EnableRaisingEvents = true;
-			myProcess.Start();
-			myProcess.WaitForExit ();
-		} catch (Exception e ){
-			UnityEngine.Debug.Log (e);
+		if (textureToSave == null) {
+			return;
 		}
+		string tempImagePath = ImageConvert.TempPath ("copy.png");
+		File.WriteAllBytes (tempImagePath, textureToSave.EncodeToPNG ());
+		ImageConvert.PngToClipboard (tempImagePath);
 	}
 
 	//==============================================//
@@ -346,21 +304,13 @@ public class SaveLoadProject : MonoBehaviour {
 
 		if (textureToSave != null) {
 
-			FREE_IMAGE_FORMAT imageFormat = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
-			FREE_IMAGE_SAVE_FLAGS flags = FREE_IMAGE_SAVE_FLAGS.DEFAULT;
 			
 			bool useFIF = true;
 
 			switch ( extension.ToLower() ) {
-			case "bmp":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_BMP;
-				break;
 			case "tga":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TARGA;
-				break;
-			case "tiff":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TIFF;
-				flags = FREE_IMAGE_SAVE_FLAGS.TIFF_NONE;
+				File.WriteAllBytes (pathToFile + ".tga", textureToSave.EncodeToTGA ());
+				useFIF = false;
 				break;
 			case "png":
 				byte[] pngBytes = textureToSave.EncodeToPNG ();
@@ -376,22 +326,19 @@ public class SaveLoadProject : MonoBehaviour {
 				//flags = FREE_IMAGE_SAVE_FLAGS.JPEG_QUALITYSUPERB;
 				break;
 			default:
-				imageFormat = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
 				break;
 			}
 
 			if( useFIF ){
 				byte[] bytes = textureToSave.EncodeToPNG ();
 
-				string tempFilePath = Application.dataPath + pathChar + "temp.png";
-				//string tempFilePath = Application.persistentDataPath + pathChar + "temp.png";
+				string tempFilePath = ImageConvert.TempPath ("save.png");
 				File.WriteAllBytes (tempFilePath, bytes);
 
-				FIBITMAP bitmap = FreeImage_Load (FREE_IMAGE_FORMAT.FIF_PNG, tempFilePath, 0);
-				bool saveSuccess = FreeImage_Save (imageFormat, bitmap, pathToFile + "." + extension, flags );
-				FreeImage_Unload(bitmap);
-
-				//File.Delete (tempFilePath);
+				bool saveSuccess = ImageConvert.ConvertFromPng (tempFilePath, pathToFile + "." + extension, extension);
+				if (!saveSuccess) {
+					UnityEngine.Debug.Log ("Could not save " + pathToFile + "." + extension);
+				}
 			}
 
 			Resources.UnloadUnusedAssets();
@@ -460,59 +407,21 @@ public class SaveLoadProject : MonoBehaviour {
 		string extension = pathToFile.Substring (fileIndex+1, pathToFile.Length-fileIndex-1);
 
 		bool loadSuccess = false;
-		string newPathToFile = Application.dataPath + pathChar + "temp.png";
-		//string newPathToFile = Application.persistentDataPath + pathChar + "temp.png";
+		string newPathToFile = ImageConvert.TempPath ("load.png");
 		try {
-			// Load The Image
-			FREE_IMAGE_FORMAT imageFormat = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
-			
-			switch ( extension.ToLower() ) {
-			case "bmp":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_BMP;
-				break;
-			case "tga":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TARGA;
-				break;
-			case "tif":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TIFF;
-				break;
-			case "tiff":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TIFF;
-				break;
-			case "png":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_PNG;
-				break;
-			case "jpg":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_JPEG;
-				break;
-			case "jpeg":
-				imageFormat = FREE_IMAGE_FORMAT.FIF_JPEG;
-				break;
-			default:
-				imageFormat = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
-				break;
-			}
-			
 			UnityEngine.Debug.Log ("Loading Image: " + pathToFile );
-
-			FIBITMAP bitmap = FreeImage_Load (imageFormat, pathToFile, 0);
-
-			loadSuccess = FreeImage_Save (FREE_IMAGE_FORMAT.FIF_PNG, bitmap, newPathToFile, 0);
-
-			FreeImage_Unload(bitmap);
-
+			loadSuccess = ImageConvert.ConvertToPng (pathToFile, newPathToFile);
 		}
-		
 		catch (System.Exception e) {
 			UnityEngine.Debug.Log( e );
-			UnityEngine.Debug.Log( "Could not import with Free Image Importer" );
+			UnityEngine.Debug.Log( "Could not import image" );
 		}
 
 		if (loadSuccess) {
 			Texture2D newTexture;
 
 			//var path = System.IO.Path.Combine("file:///"+Application.streamingAssetsPath,"image.png");
-			WWW www = new WWW ("file:///" + newPathToFile);
+			WWW www = new WWW ("file://" + newPathToFile);
 			yield return www;
 			newTexture = www.texture;
 			newTexture.anisoLevel = 9;

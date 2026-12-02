@@ -1,9 +1,9 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class ControlsGui : MonoBehaviour {
 
-	Rect windowRect = new Rect (Screen.width - 520, Screen.height - 320, 300, 600);
+	Rect windowRect = new Rect ();
 	bool windowOpen = false;
 	public Settings settings = new Settings();
 
@@ -56,14 +56,16 @@ public class ControlsGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
 
-		windowRect = new Rect (Screen.width - 480, Screen.height - 370, 170, 280);
+
+		windowRect = new Rect (UIScale.Width - 480, UIScale.Height - 370, 170, 280);
 
 		if (windowOpen){
 			windowRect = GUI.Window (22, windowRect, DoMyWindow, "Controls");
 		}
 
-		if (GUI.Button (new Rect(Screen.width - 370, Screen.height - 40, 80, 30), "Controls")) {
+		if (GUI.Button (new Rect(UIScale.Width - 370, UIScale.Height - 40, 80, 30), "Controls")) {
 			if( windowOpen == true){
 				windowOpen = false;
 			}else{
