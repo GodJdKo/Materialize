@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class SuggestionGui : MonoBehaviour {
@@ -7,7 +7,7 @@ public class SuggestionGui : MonoBehaviour {
 	MainGui MainGuiScript;
 
 	public GameObject AuthenticateObject;
-	AuthenticateGui AuthenticateScript;
+	// AuthenticateGui is not part of the public source release
 	
 	string SuggestionText = "";
 	string stringEmail = "";
@@ -29,10 +29,10 @@ public class SuggestionGui : MonoBehaviour {
 	// Use this for initialization
 	void Start () {
 
-		AuthenticateScript = AuthenticateObject.GetComponent<AuthenticateGui> ();
-		stringEmail = AuthenticateScript.stringEmail;
+		// (authentication not available in the open-source build)
+		stringEmail = "";
 		Debug.Log ("Suggestion Box Email: " + stringEmail);
-		windowRect.position = new Vector2( Screen.width - 310, 50 );
+		windowRect.position = new Vector2( UIScale.Width - 310, 50 );
 
 	}
 	
@@ -113,6 +113,8 @@ public class SuggestionGui : MonoBehaviour {
 	}
 	
 	void OnGUI () {
+		UIScale.Apply ();
+
 		
 		windowRect.width = 300;
 		if (suggestionState == SuggestionState.Write) {

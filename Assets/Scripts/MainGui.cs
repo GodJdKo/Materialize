@@ -1,9 +1,8 @@
-﻿
+
 using System;
 using System.Net;
 using System.IO;
 using System.Text;
-using FreeImageAPI;
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
@@ -172,28 +171,13 @@ public class MainGui : MonoBehaviour {
 	bool propGreenChoose = false;
 	bool propBlueChoose = false;
 
-	private ClipboardImageHelper.ClipboardImage CIH;
 
-	[DllImport ("FreeImage")]
-	private static extern FIBITMAP FreeImage_Load( FREE_IMAGE_FORMAT fif, string filename, int flags );
 
-	[DllImport ("FreeImage")]
-	private static extern void FreeImage_Unload( FIBITMAP dib );
 
-	[DllImport ("FreeImage")]
-	private static extern bool FreeImage_Save( FREE_IMAGE_FORMAT fif, FIBITMAP dib, string filename, FREE_IMAGE_SAVE_FLAGS flags );
 
-	[DllImport ("FreeImage")]
-	private static extern int FreeImage_GetHeight( FIBITMAP dib );
 
-	[DllImport ("FreeImage")]
-	private static extern int FreeImage_GetWidth( FIBITMAP dib );
 
-	[DllImport ("FreeImage")]
-	private static extern bool FreeImage_GetPixelColor( FIBITMAP dib, int x, int y, RGBQUAD value );
 
-	[DllImport ("FreeImage")]
-	private static extern FIBITMAP FreeImage_MakeThumbnail( FIBITMAP dib, int max_pixel_size, bool convert );
 
 	void Start () {
 
@@ -253,7 +237,6 @@ public class MainGui : MonoBehaviour {
 			pathChar = '\\';
 		}
 
-		CIH = new ClipboardImageHelper.ClipboardImage ();
 
 		testObject.GetComponent<Renderer>().material = FullMaterial;
 		SetMaterialValues();
@@ -439,39 +422,41 @@ public class MainGui : MonoBehaviour {
 	}
 	
 	void OnGUI () {
+		UIScale.Apply ();
+
 
 		//==================================================//
 		// 					Unhidable Buttons				//
 		//==================================================//
 
-		if (GUI.Button (new Rect(Screen.width - 80, Screen.height - 40, 70, 30), "Quit")) {
+		if (GUI.Button (new Rect(UIScale.Width - 80, UIScale.Height - 40, 70, 30), "Quit")) {
 			Application.Quit();
 		}
 
 		GUI.enabled = false;
 		if (Screen.fullScreen) {
-			if (GUI.Button (new Rect (Screen.width - 190, Screen.height - 40, 100, 30), "Windowed")) {
+			if (GUI.Button (new Rect (UIScale.Width - 190, UIScale.Height - 40, 100, 30), "Windowed")) {
 				Fullscreen();
 			}
 		} else {
-			if (GUI.Button (new Rect (Screen.width - 190, Screen.height - 40, 100, 30), "Full Screen")) {
+			if (GUI.Button (new Rect (UIScale.Width - 190, UIScale.Height - 40, 100, 30), "Full Screen")) {
 				Fullscreen();
 			}
 		}
 		GUI.enabled = true;
 
-		if (GUI.Button (new Rect(Screen.width - 260, 10, 140, 30), "Make Suggestion")) {
+		if (GUI.Button (new Rect(UIScale.Width - 260, 10, 140, 30), "Make Suggestion")) {
 			SuggestionGuiObject.SetActive(true);
 		}
 
 		if( hideGui == false ){
-			if (GUI.Button (new Rect(Screen.width - 110, 10, 100, 30), "Hide Gui")) {
+			if (GUI.Button (new Rect(UIScale.Width - 110, 10, 100, 30), "Hide Gui")) {
 				hideGui = true;
 				HideWindows();
 				//CameraTargetPos = new Vector3(0,0,-10);
 			}
 		} else {
-			if (GUI.Button (new Rect(Screen.width - 110, 10, 100, 30), "Show Gui")) {
+			if (GUI.Button (new Rect(UIScale.Width - 110, 10, 100, 30), "Show Gui")) {
 				hideGui = false;
 				for( int i = 0; i< objectsToUnhide.Count; i++ ){
 					objectsToUnhide[i].SetActive(true);

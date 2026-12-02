@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class SpecularGui : MonoBehaviour {
@@ -133,6 +133,8 @@ public class SpecularGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
+
 		
 		//toolsWindowRect = new Rect (20, 20, 300, 700);
 		

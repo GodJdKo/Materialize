@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 using System.Net;
-using FreeImageAPI;
 using System.Runtime.InteropServices;
 
 using System.Linq;
@@ -16,26 +15,12 @@ using System.Diagnostics;
 //===========================================================================
 public class FileBrowser : MonoBehaviour {
 	
-	[DllImport ("FreeImage")]
-	private static extern FIBITMAP FreeImage_Load( FREE_IMAGE_FORMAT fif, string filename, int flags );
 	
-	[DllImport ("FreeImage")]
-	private static extern void FreeImage_Unload( FIBITMAP dib );
 	
-	[DllImport ("FreeImage")]
-	private static extern bool FreeImage_Save( FREE_IMAGE_FORMAT fif, FIBITMAP dib, string filename, FREE_IMAGE_SAVE_FLAGS flags );
 	
-	[DllImport ("FreeImage")]
-	private static extern int FreeImage_GetHeight( FIBITMAP dib );
 	
-	[DllImport ("FreeImage")]
-	private static extern int FreeImage_GetWidth( FIBITMAP dib );
 	
-	[DllImport ("FreeImage")]
-	private static extern bool FreeImage_GetPixelColor( FIBITMAP dib, int x, int y, RGBQUAD value );
 	
-	[DllImport ("FreeImage")]
-	private static extern FIBITMAP FreeImage_MakeThumbnail( FIBITMAP dib, int max_pixel_size, bool convert );
 
 
 
@@ -272,12 +257,12 @@ public class FileBrowser : MonoBehaviour {
 	// But with minimum size of 600x450 (or actual Screen size if it's lower than that)
 	public static Rect GetDefaultRect_()
 	{
-		int w = Screen.width  / 3 * 2;
-		int h = Screen.height / 3 * 2;
-		w = Mathf.Clamp(w, _minWidth,  Screen.width);
-		h = Mathf.Clamp(h, _minHeight, Screen.height);
-		int x = (Screen.width  - w) / 2;
-		int y = (Screen.height - h) / 2;
+		int w = (int)UIScale.Width  / 3 * 2;
+		int h = (int)UIScale.Height / 3 * 2;
+		w = Mathf.Clamp(w, _minWidth,  (int)UIScale.Width);
+		h = Mathf.Clamp(h, _minHeight, (int)UIScale.Height);
+		int x = ((int)UIScale.Width  - w) / 2;
+		int y = ((int)UIScale.Height - h) / 2;
 		return new Rect(x, y, w, h);
 	}
 	public Rect GetDefaultRect() { return FileBrowser.GetDefaultRect_(); }
@@ -451,14 +436,7 @@ public class FileBrowser : MonoBehaviour {
 	}
 
 	string GetPathToFavorites(){
-		string pathToFile = Application.dataPath;
-		//string pathToFile = Application.persistentDataPath;
-		if (Application.isEditor) {
-			pathToFile = pathToFile + "\\favorites.txt";
-		} else {
-			pathToFile = pathToFile.Substring (0, pathToFile.Length - 16) + "favorites.txt";
-		}
-		return pathToFile;
+		return ImageConvert.AppDataFile ("favorites.txt");
 	}
 
 	List<string> GetFavorites(){
@@ -700,7 +678,7 @@ public class FileBrowser : MonoBehaviour {
 	string MakeNewThumb( string filename, string tempName, string fileLower, int size ){
 
 		//string newFilename = Application.persistentDataPath + "/" + tempName + ".png";
-		string newFilename = Application.dataPath + "/" + tempName + ".png";
+		string newFilename = ImageConvert.TempPath (tempName + ".png");
 
 		if (fileLower.EndsWith (".mtz")) {
 
@@ -739,33 +717,12 @@ public class FileBrowser : MonoBehaviour {
 		}
 
 		try{
-			FREE_IMAGE_FORMAT imageFormat = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
-			if( fileLower.EndsWith(".bmp") ){
-				imageFormat = FREE_IMAGE_FORMAT.FIF_BMP;
-			}else if( fileLower.EndsWith(".tga") ){
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TARGA;
-			}else if( fileLower.EndsWith(".tif") || fileLower.EndsWith(".tiff") ){
-				imageFormat = FREE_IMAGE_FORMAT.FIF_TIFF;
-			}else if( fileLower.EndsWith(".png") ){
-				imageFormat = FREE_IMAGE_FORMAT.FIF_PNG;
-			}else if( fileLower.EndsWith(".jpg") || fileLower.EndsWith(".jpeg") ){
-				imageFormat = FREE_IMAGE_FORMAT.FIF_JPEG;
-			}else{
-				imageFormat = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
-			}
-			FIBITMAP fiBitmap = FreeImage_Load (imageFormat, filename, 0);
-			FIBITMAP fiThumbnail = FreeImage_MakeThumbnail(fiBitmap, size, true);
-
-			//newFilename = Application.dataPath + "/tempThumb.png";
-
 			if( File.Exists( newFilename ) ){
 				File.SetAttributes(newFilename, FileAttributes.Normal );
 			}
-
-			bool thumbnailSuccess = FreeImage_Save( FREE_IMAGE_FORMAT.FIF_PNG, fiThumbnail, newFilename, 0);
-
-			FreeImage_Unload(fiBitmap);
-			FreeImage_Unload(fiThumbnail);
+			if( !ImageConvert.MakeThumbnailPng( filename, newFilename, size ) ){
+				return "null";
+			}
 		}
 		
 		catch (System.Exception e) {
@@ -1242,30 +1199,14 @@ public class FileBrowser : MonoBehaviour {
 					if (this.selectedDirectory > 0) {
 						//Directory.Delete (folderName);
 						try{
-							Process myProcess = new Process ();
-							myProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-							myProcess.StartInfo.CreateNoWindow = true;
-							myProcess.StartInfo.UseShellExecute = false;
-							myProcess.StartInfo.FileName = Application.streamingAssetsPath.Replace ("/", "\\") + "\\f2rb.exe";
-							myProcess.StartInfo.Arguments = folderName.Replace ("/", "\\");
-							myProcess.EnableRaisingEvents = true;
-							myProcess.Start();
-							myProcess.WaitForExit ();
+							ImageConvert.MoveToTrash (folderName);
 						} catch (Exception e ){
 							UnityEngine.Debug.Log (e);
 						}
 					} else if (this.selectedFile > -1) {
 						//File.Delete (filename);
 						try{
-							Process myProcess = new Process ();
-							myProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-							myProcess.StartInfo.CreateNoWindow = true;
-							myProcess.StartInfo.UseShellExecute = false;
-							myProcess.StartInfo.FileName = Application.streamingAssetsPath.Replace ("/", "\\") + "\\f2rb.exe";
-							myProcess.StartInfo.Arguments = filename.Replace ("/", "\\");
-							myProcess.EnableRaisingEvents = true;
-							myProcess.Start();
-							myProcess.WaitForExit ();
+							ImageConvert.MoveToTrash (filename);
 						} catch (Exception e ){
 							UnityEngine.Debug.Log (e);
 						}
@@ -1345,6 +1286,8 @@ public class FileBrowser : MonoBehaviour {
 
 	//===========================================================================
 	void OnGUI() {
+		UIScale.Apply ();
+
 		if (!this.Active || this.__ignoreGUI) return;
 		FileBrowser._hasActive = true;
 		

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class PostProcessGui : MonoBehaviour {
@@ -163,6 +163,8 @@ public class PostProcessGui : MonoBehaviour {
 	}
 	
 	void OnGUI () {
+		UIScale.Apply ();
+
 		
 		windowRect.width = 300;
 		windowRect.height = 510;

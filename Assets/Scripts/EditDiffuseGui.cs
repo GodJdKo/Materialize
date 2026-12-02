@@ -294,6 +294,8 @@ public class EditDiffuseGui : MonoBehaviour {
 	}
 
 	void OnGUI () {
+		UIScale.Apply ();
+
 		
 		windowRect.width = 300;
 		windowRect.height = 650;
